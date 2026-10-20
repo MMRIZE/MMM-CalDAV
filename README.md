@@ -33,7 +33,7 @@ The demo connects to the public [CalDAV demo server](https://www.caldavserver.co
 The public server is intended for light testing, not load testing, and its calendars may be empty. The demo includes a local weekly sample event in the generated feed, which the normal helper refreshes when the remote calendar contains events.
 
 ```sh
-npm run demo
+node --run demo
 ```
 
 ## Configuration
