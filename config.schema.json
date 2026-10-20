@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "updateInterval": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Default server refresh interval in milliseconds"
+    },
+    "timeRangeStart": {
+      "type": "integer",
+      "description": "Default number of days before today to include"
+    },
+    "timeRangeEnd": {
+      "type": "integer",
+      "description": "Default number of days after today to include"
+    },
+    "servers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "accountType": {
+            "type": "string",
+            "enum": ["caldav", "carddav"],
+            "description": "Calendar or address-book account type"
+          },
+          "envPrefix": {
+            "type": "string",
+            "description": "Prefix for credentials stored in the module .env file"
+          },
+          "serverUrl": {
+            "type": "string",
+            "description": "CalDAV or CardDAV server URL"
+          },
+          "authMethod": {
+            "type": "string",
+            "enum": ["Basic", "Oauth"],
+            "description": "Authentication method used by the server"
+          },
+          "defaultAccountType": {
+            "type": "string",
+            "enum": ["caldav", "carddav"]
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "type": "string", "minLength": 1 },
+                {
+                  "type": "object",
+                  "required": ["displayName"],
+                  "properties": {
+                    "displayName": { "type": "string", "minLength": 1 },
+                    "icsName": {
+                      "type": "string",
+                      "description": "Name used in the generated ICS URL"
+                    }
+                  }
+                }
+              ],
+              "description": "A calendar name or object with displayName and optional icsName"
+            },
+            "description": "Calendars or address books to publish; an empty list selects all"
+          },
+          "timeRangeStart": { "type": "integer" },
+          "timeRangeEnd": { "type": "integer" },
+          "updateInterval": { "type": "integer", "minimum": 0 },
+          "expand": {
+            "type": "boolean",
+            "description": "Expand recurring events into individual events"
+          },
+          "useMultiGet": { "type": "boolean" }
+        }
+      },
+      "description": "CalDAV and CardDAV server configurations"
+    }
+  }
+}
