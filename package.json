@@ -18,7 +18,8 @@
   },
   "keywords": [
     "MagicMirror",
-    "CalDAV"
+    "CalDAV",
+	"Calendar"
   ],
   "author": "eouia0819@gmail.com",
   "license": "MIT",
