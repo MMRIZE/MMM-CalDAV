@@ -9,7 +9,7 @@ process.env.CALDAV_SERVICE_USERNAME ||= 'caldav-demo'
 process.env.CALDAV_SERVICE_PASSWORD ||= 'caldav-demo'
 
 const config = {
-  address: 'localhost',
+  address: '0.0.0.0',
   port: 8080,
   language: 'de',
   logLevel: ['INFO', 'LOG', 'WARN', 'ERROR'],
