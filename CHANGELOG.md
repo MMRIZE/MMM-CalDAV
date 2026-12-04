@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.3.0](https://github.com/MMRIZE/MMM-CalDAV/compare/v2.2.0...v2.3.0) (2026-12-04)
+
+### Added
+
+* **config:** add module config schema ([7676bab](https://github.com/MMRIZE/MMM-CalDAV/commit/7676babc9d033ec3a9cc0e1efd09c1ada148afc6))
+
+### Fixed
+
+* **demo:** prevent calendar connection refusal ([c445415](https://github.com/MMRIZE/MMM-CalDAV/commit/c445415573a0f5acb7d68c72a721d0fb069734ed))
+
+### Documentation
+
+* overhaul README and rename logo ([d27913c](https://github.com/MMRIZE/MMM-CalDAV/commit/d27913c847014940fe7827672181c39e4ba89f1d))
+* update command to run demo script in README ([5b8ea24](https://github.com/MMRIZE/MMM-CalDAV/commit/5b8ea241bc74cd480887650219345c6ee0c0fcab))
+
+### Chores
+
+* add "Calendar" keyword to package.json ([413471c](https://github.com/MMRIZE/MMM-CalDAV/commit/413471c9c52d72d3542be039d6e79525ac90287b))
+* add release changelog config ([2db571b](https://github.com/MMRIZE/MMM-CalDAV/commit/2db571bc2d80372b79d0f9e7fdd41cc2829a0f62))
+* switch license file to markdown ([b715781](https://github.com/MMRIZE/MMM-CalDAV/commit/b715781b00154a614d0d14ecf496d4d39bf3c484))
+* update dependencies ([f211628](https://github.com/MMRIZE/MMM-CalDAV/commit/f211628fe098eb9d99d9a7c993e8433d627abe3c))
+
 ## [2.2.0](https://github.com/MMRIZE/MMM-CalDAV/compare/v2.1.1...v2.2.0) (2026-10-12)
 
 ### Features

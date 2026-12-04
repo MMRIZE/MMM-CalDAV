@@ -1,6 +1,6 @@
 {
   "name": "mmm-caldav",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "CalDAV translator for MagicMirror",
   "main": "MMM-CalDAV.js",
   "type": "commonjs",
@@ -19,7 +19,7 @@
   "keywords": [
     "MagicMirror",
     "CalDAV",
-	"Calendar"
+    "Calendar"
   ],
   "author": "eouia0819@gmail.com",
   "license": "MIT",
