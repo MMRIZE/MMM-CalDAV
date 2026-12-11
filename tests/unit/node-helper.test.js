@@ -18,8 +18,10 @@ const state = {
   loginCalls: 0,
   parsedCards: {},
   vcards: {},
+  notifications: [],
 }
 const writes = []
+const files = new Map()
 let writeFile = async () => {}
 
 class MockDavClient {
@@ -54,6 +56,14 @@ class MockDavClient {
 const mockedFs = {
   existsSync: () => false,
   promises: {
+    readFile: async (filePath) => {
+      if (!files.has(filePath)) {
+        const error = new Error('File not found')
+        error.code = 'ENOENT'
+        throw error
+      }
+      return files.get(filePath)
+    },
     writeFile: (...args) => writeFile(...args),
   },
   createReadStream: realFs.createReadStream,
@@ -91,9 +101,12 @@ beforeEach(() => {
   state.loginCalls = 0
   state.parsedCards = {}
   state.vcards = {}
+  state.notifications = []
   writes.length = 0
+  files.clear()
   writeFile = async (filePath, content) => {
     writes.push({ filePath, content })
+    files.set(filePath, content)
   }
 })
 
@@ -114,11 +127,15 @@ function startFetcher(t, server) {
   t.mock.method(console, 'log', () => {})
   t.mock.method(console, 'error', (...args) => state.errors.push(args))
 
-  helper.socketNotificationReceived.call({ fetchers: [] }, 'REGISTER', {
+  const fetchers = []
+  helper.socketNotificationReceived.call({
+    fetchers,
+    sendSocketNotification: (...args) => state.notifications.push(args),
+  }, 'REGISTER', {
     servers: [server],
   })
 
-  return { finished, timerScheduled: () => timerScheduled }
+  return { finished, timerScheduled: () => timerScheduled, refresh: () => fetchers[0].work() }
 }
 
 function snapshotEnvironment(keys) {
@@ -186,6 +203,7 @@ describe('MMM-CalDAV node helper', () => {
     await writeStarted
     try {
       assert.equal(run.timerScheduled(), false)
+      assert.deepEqual(state.notifications, [])
     } finally {
       releaseWrite()
     }
@@ -196,6 +214,37 @@ describe('MMM-CalDAV node helper', () => {
     assert.equal(path.basename(writes[0].filePath), '.UNIT_CALDAV_family_feed.ics')
     assert.match(writes[0].content, /BEGIN:VCALENDAR[\s\S]*UID:family-event[\s\S]*END:VCALENDAR/)
     assert.doesNotMatch(writes[0].content, /ignored-task|work-event/)
+    assert.deepEqual(state.notifications, [[
+      'CALENDAR_UPDATED',
+      { fileName: 'UNIT_CALDAV_family_feed.ics' },
+    ]])
+  })
+
+  test('does not rewrite or notify when the feed content is unchanged', async (t) => {
+    state.calendars = [{ displayName: 'Empty' }]
+    state.calendarObjects.Empty = []
+    const content = [
+      'BEGIN:VCALENDAR',
+      'PRODID:-//github.com/MMRIZE/MMM-CalDAV',
+      'VERSION:2.0',
+      'END:VCALENDAR',
+      '',
+    ].join('\r\n')
+    const filePath = path.resolve(__dirname, '../../service', '.UNIT_CALDAV_Empty.ics')
+    files.set(filePath, content)
+
+    const run = startFetcher(t, {
+      envPrefix: 'UNIT_CALDAV_',
+      defaultAccountType: 'caldav',
+      timeRangeStart: 0,
+      timeRangeEnd: 1,
+      updateInterval: 60000,
+      targets: [{ displayName: 'Empty' }],
+    })
+    await run.finished
+
+    assert.equal(writes.length, 0)
+    assert.deepEqual(state.notifications, [])
   })
 
   test('writes an empty feed when the selected calendar has no events', async (t) => {
@@ -243,6 +292,7 @@ describe('MMM-CalDAV node helper', () => {
     assert.equal(state.errors.length, 1)
     assert.equal(state.errors[0][0], state.fetchError)
     assert.equal(writes.length, 0)
+    assert.deepEqual(state.notifications, [])
   })
 
   test('reports missing OAuth environment keys before login without exposing values', async (t) => {
@@ -337,6 +387,7 @@ describe('MMM-CalDAV node helper', () => {
       assert.equal(writes.length, 1)
       assert.equal(path.basename(writes[0].filePath), '.UNIT_CALDAV_birthdays.ics')
       assert.match(writes[0].content, /UID:birthday-1/)
+      assert.match(writes[0].content, /DTSTAMP:20240102T030405Z\r\n/)
       assert.match(writes[0].content, /SUMMARY:Ada Lovelace/)
       assert.match(writes[0].content, /DTSTART;VALUE=DATE:20000615/)
       assert.match(writes[0].content, /DTEND;VALUE=DATE:20000616/)
@@ -348,5 +399,27 @@ describe('MMM-CalDAV node helper', () => {
         process.env.TZ = previousTimezone
       }
     }
+  })
+
+  test('does not rewrite a birthday feed when unchanged contacts lack UID and REV', async (t) => {
+    let now = Date.UTC(2026, 0, 1)
+    t.mock.method(Date, 'now', () => now)
+    state.addressBooks = [{ displayName: 'Contacts' }]
+    state.vcards.Contacts = [{ url: 'https://dav.example.test/contacts/contact-1.vcf', data: Buffer.from('contact-1') }]
+    state.parsedCards['contact-1'] = { bday: [{ value: '2000-06-15' }] }
+
+    const run = startFetcher(t, {
+      envPrefix: 'UNIT_CALDAV_',
+      defaultAccountType: 'carddav',
+      updateInterval: 60000,
+      targets: [],
+    })
+    await run.finished
+    now += 60000
+    await run.refresh()
+
+    assert.deepEqual(state.errors, [])
+    assert.equal(writes.length, 1)
+    assert.deepEqual(state.notifications, [['CALENDAR_UPDATED', { fileName: 'UNIT_CALDAV_Contacts.ics' }]])
   })
 })

@@ -177,6 +177,8 @@ targets: [
 ],
 ```
 
+After writing a new or changed feed, MMM-CalDAV asks only the instances of MagicMirror's built-in `calendar` module that use that feed to reload it. No additional target option is needed. The URL must use the generated `/CALDAV/` path, optionally prefixed by MagicMirror's `basePath`, and either the same origin as the MagicMirror page or a loopback address with the configured server protocol and port. Other URLs and calendar modules still refresh at their normal intervals.
+
 With `envPrefix: "SOME_"`, these examples produce feeds such as `SOME_Family.ics`, `SOME_private.ics`, and `SOME_company.ics`. Use an empty list to publish every calendar or address book.
 
 If a CardDAV server does not expose an address-book display name, the fallback filename is `untitled.ics` with the configured prefix. Google accounts usually expose a `Birthdays` calendar directly, so CardDAV is not needed for that use case.
@@ -363,6 +365,7 @@ servers: [
 - The first sync can take some time. Your calendar module may initially report that it has no data. After the first successful update, the consumer will show events on its next refresh.
 - Provider support varies because CalDAV implementations do not always behave identically. If a provider exposes an unsupported edge case, please include a redacted server response when opening an issue or pull request.
 - Generated `.ics` feeds are protected with Basic authentication. Use `CALDAV_SERVICE_USERNAME` and `CALDAV_SERVICE_PASSWORD` in the consuming calendar module.
+- Unchanged feeds are not rewritten. The calendar's normal fetch interval remains in place even when automatic refresh is available.
 - Two targets that resolve to the same generated filename overwrite each other. Assign distinct `icsName` values when targets contain similar names or come from the same prefix.
 - `targets` filters both CalDAV calendars and CardDAV address books when the provider exposes a `displayName`.
 

@@ -1,4 +1,5 @@
 const path = require('path')
+const { hash } = require('node:crypto')
 const existsSync = require('fs').existsSync
 const envPath = path.resolve(__dirname, '.env')
 if (existsSync(envPath)) process.loadEnvFile(envPath)
@@ -11,7 +12,7 @@ const NodeHelper = require('node_helper')
 const requiredOAuthCredentials = [ 'username', 'refreshToken', 'clientId', 'clientSecret', 'tokenUrl' ]
 
 class Fetcher {
-  constructor(options) {
+  constructor(options, notifyUpdated) {
     const prefix = options.envPrefix || ''
     const credentials = Object.entries(process.env).reduce((res, [ key, value ]) => {
       if (key?.startsWith(prefix)) {
@@ -21,6 +22,7 @@ class Fetcher {
     }, {})
 
     this.options = { ...options, credentials }
+    this.notifyUpdated = notifyUpdated
     this.timer = null
     try {
       this.work()
@@ -79,8 +81,18 @@ class Fetcher {
       const fileCoded = encodeURIComponent(fileId || 'untitled')
       const fileName = encodeURI(envPrefix + (fileCoded).replace(/[^\w\s]/g, '_') + '.ics')
       const filePath = path.resolve(__dirname, 'service', '.' + fileName)
-      await fs.writeFile(filePath, buildVcalendar(vevents))
+      const content = buildVcalendar(vevents)
+      let previousContent
+      try {
+        previousContent = await fs.readFile(filePath, 'utf8')
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error
+      }
+      if (previousContent === content) return
+
+      await fs.writeFile(filePath, content)
       console.log(`[CALDAV] File: ${fileName} is refreshed.`)
+      this.notifyUpdated({ fileName })
     }
 
     const inTargets = (dispName, targets) => {
@@ -114,24 +126,26 @@ class Fetcher {
             const card = vCard.parse(vcard.data.toString())
             const birthday = card?.bday?.[0]?.value ?? false
             if (birthday) {
-              const uid = card?.uid?.[ 0 ]?.value ?? options.envPrefix + Date.now()
+              const uid = card?.uid?.[ 0 ]?.value || hash('sha256', vcard.url || vcard.data)
               const bday = new Date(`${convertDate(birthday)}T00:00:00.000Z`)
               const bdayEnd = new Date(Date.UTC(bday.getUTCFullYear(), bday.getUTCMonth(), bday.getUTCDate() + 1))
-              const rev = new Date(card?.rev?.[ 0 ]?.value ?? Date.now())
+              const rev = new Date(card?.rev?.[ 0 ]?.value ?? 0)
               const fn = card?.fn?.[ 0 ]?.value ?? card?.n?.[ 0 ]?.value?.join?.(' ') ?? 'Unknown'
 
-
-              birthdays.push(`BEGIN:VEVENT
-UID:${uid}
-DTSTAMP:${rev.toISOString().replace(/[-:]/g, '')}
-DTSTART;VALUE=DATE:${dateFormat(bday)}
-DTEND;VALUE=DATE:${dateFormat(bdayEnd)}
-SUMMARY:${fn}
-RRULE:FREQ=YEARLY
-END:VEVENT`)
+              birthdays.push([
+                'BEGIN:VEVENT',
+                `UID:${uid}`,
+                `DTSTAMP:${rev.toISOString().slice(0, 19).replace(/[-:]/g, '')}Z`,
+                `DTSTART;VALUE=DATE:${dateFormat(bday)}`,
+                `DTEND;VALUE=DATE:${dateFormat(bdayEnd)}`,
+                `SUMMARY:${fn}`,
+                'RRULE:FREQ=YEARLY',
+                'END:VEVENT',
+              ].join('\r\n'))
             }
           }
-          const fileName = targets[ targets.findIndex(c => c.displayName === addressBook.displayName) ]?.icsName || addressBook.displayName || ''
+          const target = targets.find(c => c.displayName === addressBook.displayName)
+          const fileName = target?.icsName || addressBook.displayName || ''
           await saveIcs(fileName, birthdays.join('\r\n'))
         }
       } else { // caldav
@@ -159,7 +173,8 @@ END:VEVENT`)
               return result
             }
           }, '')
-          const fileName = targets[ targets.findIndex(c => c.displayName === calendar.displayName) ]?.icsName || calendar.displayName || ''
+          const target = targets.find(c => c.displayName === calendar.displayName)
+          const fileName = target?.icsName || calendar.displayName || ''
           await saveIcs(fileName, vevents)
 
         }
@@ -215,7 +230,9 @@ module.exports = NodeHelper.create({
     if (notification === 'REGISTER') {
       const servers = payload.servers || []
       for (const server of servers) {
-        this.fetchers.push(new Fetcher(server))
+        this.fetchers.push(new Fetcher(server, (payload) => {
+          this.sendSocketNotification('CALENDAR_UPDATED', payload)
+        }))
       }
     }
   },
