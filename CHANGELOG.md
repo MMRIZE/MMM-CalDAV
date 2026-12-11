@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.4.0](https://github.com/MMRIZE/MMM-CalDAV/compare/v2.3.0...v2.4.0) (2026-12-11)
+
+### Added
+
+* refresh calendars when local feeds change ([3a39abe](https://github.com/MMRIZE/MMM-CalDAV/commit/3a39abe36e588ba826a9686b0b1b72209b8fac99))
+
+### Chores
+
+* update devDependencies ([6774732](https://github.com/MMRIZE/MMM-CalDAV/commit/677473249b96772aa2d63d811383ccc9ffcc6cb4))
+
 ## [2.3.0](https://github.com/MMRIZE/MMM-CalDAV/compare/v2.2.0...v2.3.0) (2026-12-04)
 
 ### Added
