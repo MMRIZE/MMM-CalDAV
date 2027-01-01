@@ -36,7 +36,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "commit-and-tag-version": "^13.6.0",
+    "commit-and-tag-version": "^13.6.3",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "googleapis": "^191.0.0",
