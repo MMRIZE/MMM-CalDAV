@@ -38,7 +38,7 @@
     "@eslint/js": "^10.0.1",
     "commit-and-tag-version": "^13.6.0",
     "eslint": "^10.17.0",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "googleapis": "^191.0.0",
     "open": "^11.0.4"
   }
