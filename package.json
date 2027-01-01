@@ -31,7 +31,7 @@
   },
   "homepage": "https://github.com/MMRIZE/MMM-CalDAV#readme",
   "dependencies": {
-    "tsdav": "^2.5.2",
+    "tsdav": "^2.5.3",
     "vcard-parser": "^1.0.0"
   },
   "devDependencies": {
